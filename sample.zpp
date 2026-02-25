@@ -1,0 +1,152 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Z++ Sample Program: Antigravity Playground
+// A small game world demonstrating Z++ entity-component-system features
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Component Definitions ──
+
+component Position {
+    x: float = 0.0;
+    y: float = 0.0;
+}
+
+component Velocity {
+    x: float = 0.0;
+    y: float = 0.0;
+}
+
+component Health {
+    current: int = 100;
+    max: int = 100;
+}
+
+component Sprite {
+    name: string = "default";
+    width: float = 32.0;
+    height: float = 32.0;
+}
+
+component Gravity {
+    scale: float = 1.0;
+}
+
+// ── Event Definitions ──
+
+event DamageEvent {
+    target: int;
+    amount: int;
+    source: string;
+}
+
+event SpawnEffect {
+    x: float;
+    y: float;
+    effect_type: string;
+}
+
+// ── Entity Definitions ──
+
+entity Player {
+    attach Position { x: 100.0, y: 200.0 }
+    attach Velocity { x: 0.0, y: 0.0 }
+    attach Health { current: 100, max: 100 }
+    attach Sprite { name: "hero", width: 32.0, height: 48.0 }
+    attach Gravity { scale: 1.0 }
+
+    ontick {
+        let speed = 5.0;
+        print("Player tick - Position:", self);
+    }
+
+    oncollide(other) {
+        print("Player collided with entity", other);
+        broadcast DamageEvent {
+            target: 1,
+            amount: 10,
+            source: "collision"
+        }
+    }
+}
+
+entity Enemy {
+    attach Position { x: 400.0, y: 200.0 }
+    attach Velocity { x: -2.0, y: 0.0 }
+    attach Health { current: 50, max: 50 }
+    attach Sprite { name: "slime", width: 24.0, height: 24.0 }
+    attach Gravity { scale: 1.0 }
+
+    ontick {
+        print("Enemy prowling...");
+    }
+
+    onevent(DamageEvent) as dmg {
+        print("Enemy received damage event!");
+    }
+}
+
+entity FloatingPlatform {
+    attach Position { x: 250.0, y: 350.0 }
+    attach Sprite { name: "platform", width: 128.0, height: 16.0 }
+
+    ontick {
+        print("Platform floating...");
+    }
+}
+
+// ── Physics Zone ──
+
+physicszone NormalZone {
+    gravity = -9.81;
+    friction = 0.3;
+    bounce = 0.5;
+}
+
+// ── Systems ──
+
+system MovementSystem query with Position, Velocity {
+    print("MovementSystem processing entity");
+}
+
+system GravitySystem query with Position, Velocity, Gravity {
+    print("GravitySystem applying gravity");
+}
+
+// ── Helper Function ──
+
+fn clamp(value: float, lo: float, hi: float) -> float {
+    if value < lo {
+        return lo;
+    }
+    if value > hi {
+        return hi;
+    }
+    return value;
+}
+
+// ── World Definition ──
+
+world AntigravityPlayground {
+    // Spawn game entities
+    spawn Player;
+    spawn Enemy;
+    spawn FloatingPlatform;
+
+    print("World initialized: AntigravityPlayground");
+    print("Gravity:", -9.81);
+
+    // Demonstrate the antigravity block
+    antigravity {
+        print("=== ANTIGRAVITY MODE ACTIVE ===");
+        print("All physics constants are now inverted!");
+        spawn FloatingPlatform;
+    }
+
+    print("Back to normal gravity");
+
+    // Emit a welcome event
+    broadcast SpawnEffect {
+        x: 0.0,
+        y: 0.0,
+        effect_type: "world_start"
+    }
+}
